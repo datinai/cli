@@ -37,7 +37,7 @@ describe("recs list", () => {
     expect(result.exitCode).toBe(0);
     expect(path).toBe("/v1/recs");
     expect(auth).toBe("Bearer tok");
-    const body = JSON.parse(result.stdout) as { data: { recommendations: (typeof card)[] } };
+    const body = JSON.parse(result.stdout) as { data: { recommendations: Array<typeof card> } };
     expect(body.data.recommendations[0]?.about).toBe(card.about);
     expect(body.data.recommendations[0]?.reasons).toEqual(card.reasons);
     expect(body.data.recommendations[0]?.judge).toEqual(card.judge);
@@ -77,7 +77,7 @@ describe("recs list", () => {
 
 describe("recs like / pass and matches", () => {
   test("like posts to the candidate's path and passes a match with contacts through", async () => {
-    const seen: string[] = [];
+    const seen: Array<string> = [];
     const result = await datin(
       ["recs", "like", "u2"],
       (request) => {
@@ -92,7 +92,7 @@ describe("recs like / pass and matches", () => {
   });
 
   test("pass posts to the candidate's path, with the reason when given", async () => {
-    const seen: string[] = [];
+    const seen: Array<string> = [];
     let body: unknown;
     const respond = async (request: Request) => {
       seen.push(`${request.method} ${new URL(request.url).pathname}`);
@@ -145,7 +145,7 @@ describe("recs like / pass and matches", () => {
 
 describe("scheduled checks and private match feedback", () => {
   test("check preserves partial results and never acknowledges implicitly", async () => {
-    const requests: string[] = [];
+    const requests: Array<string> = [];
     const update = { id: "like:00000000-0000-0000-0000-000000000001", kind: "like", person: card };
     const result = await datin(
       ["check", "--json"],
@@ -164,7 +164,7 @@ describe("scheduled checks and private match feedback", () => {
   });
 
   test("ack sends only explicit ids; feedback preserves omitted and unknown answers", async () => {
-    const requests: { path: string; body: unknown }[] = [];
+    const requests: Array<{ path: string; body: unknown }> = [];
     const respond = async (request: Request) => {
       const path = new URL(request.url).pathname;
       requests.push({ path, body: await request.json() });

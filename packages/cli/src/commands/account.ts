@@ -1,22 +1,20 @@
 import { resolve } from "node:path";
-import { type Command, InvalidArgumentError } from "@commander-js/extra-typings";
-import {
-  type AccountExport,
-  deleteAccount,
-  exportAccount,
-  getContacts,
-  saveContacts,
-  suggestLocation,
-} from "@datin/api-client";
-import { describe, type Finish } from "../define-command.ts";
+import { InvalidArgumentError } from "@commander-js/extra-typings";
+import type { Command } from "@commander-js/extra-typings";
+import { deleteAccount, exportAccount, getContacts, saveContacts, suggestLocation } from "@datin/api-client";
+import type { AccountExport } from "@datin/api-client";
+import { describe } from "../define-command.ts";
+import type { Finish } from "../define-command.ts";
 import { loginAccount } from "../lib/credentials/store.ts";
-import { authedErrors, type DatinError, localError } from "../lib/errors.ts";
+import { authedErrors, localError } from "../lib/errors.ts";
+import type { DatinError } from "../lib/errors.ts";
 import { updateState } from "../lib/home.ts";
 import { fromLocal } from "../lib/local.ts";
 import { clearLogoutData, logoutPaths } from "../lib/logout.ts";
 import type { CommandOutput } from "../lib/output.ts";
 import { writePrivateFile } from "../lib/private-file.ts";
-import { errAsync, okAsync, type ResultAsync } from "../lib/result.ts";
+import { errAsync, okAsync } from "../lib/result.ts";
+import type { ResultAsync } from "../lib/result.ts";
 
 export function registerAccount(program: Command, finish: Finish): void {
   registerAccountData(program, finish);
@@ -43,8 +41,9 @@ export function registerAccount(program: Command, finish: Finish): void {
             .authed()
             .andThen((api) => api.call((client) => saveContacts({ client, body })))
             .map((output) => {
-              if (Object.values(output.data).some((value) => typeof value === "string" && value.length > 0))
+              if (Object.values(output.data).some((value) => typeof value === "string" && value.length > 0)) {
                 context.trackOnboarding("contacts");
+              }
               return output;
             });
         }),
@@ -95,7 +94,9 @@ export function registerAccount(program: Command, finish: Finish): void {
       .description("Record that you set up a recurring pull with a scheduler that runs on this machine")
       .requiredOption("--every <interval>", "how often it runs, e.g. 3h")
       .requiredOption("--job <id-or-path>", "id or path of the active local scheduler task you verified", (value) => {
-        if (!value.trim()) throw new InvalidArgumentError("Pass the scheduler task id or path");
+        if (!value.trim()) {
+          throw new InvalidArgumentError("Pass the scheduler task id or path");
+        }
         return value.trim();
       })
       .action((options) =>
@@ -140,7 +141,9 @@ function registerAccountData(program: Command, finish: Finish): void {
             .authed()
             .andThen((api) => api.call((client) => exportAccount({ client })))
             .andThen((output): ResultAsync<CommandOutput<AccountExport | ExportWritten>, DatinError> => {
-              if (!options.output) return okAsync(output);
+              if (!options.output) {
+                return okAsync(output);
+              }
               const path = resolve(options.output);
               return fromLocal(
                 writePrivateFile(path, `${JSON.stringify(output.data, null, 2)}\n`).then(() => ({

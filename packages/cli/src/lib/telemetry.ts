@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { platform } from "node:os";
 import { join } from "node:path";
-import { type Client, type OnboardingStep, sendTelemetry, type UsageError } from "@datin/api-client";
+import { sendTelemetry } from "@datin/api-client";
+import type { Client, OnboardingStep, UsageError } from "@datin/api-client";
 import type { Deps } from "../context.ts";
 import { readState, updateState } from "./home.ts";
 import { configDir } from "./paths.ts";
-import { readPrivateJson, writePrivateJson } from "./private-file.ts";
+import { isRecord, readPrivateJson, writePrivateJson } from "./private-file.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -22,9 +23,10 @@ const NOTICE_VERSION = 3;
 const configPath = (env: Env) => join(configDir(env), "telemetry.json");
 
 async function readConfig(env: Env): Promise<TelemetryConfig | undefined> {
-  const value = await readPrivateJson(configPath(env));
-  if (typeof value !== "object" || value === null) return undefined;
-  const v = value as Record<string, unknown>;
+  const v = await readPrivateJson(configPath(env));
+  if (!isRecord(v)) {
+    return undefined;
+  }
   return typeof v.installId === "string"
     ? {
         installId: v.installId,
@@ -39,10 +41,18 @@ const isSet = (value: string | undefined) =>
 
 /** Why telemetry is off for this run, or undefined when it is on. Environment switches win over the saved choice. */
 export function disabledBy(env: Env, config: TelemetryConfig | undefined): string | undefined {
-  if (isSet(env.DATIN_TELEMETRY_DISABLED)) return "DATIN_TELEMETRY_DISABLED";
-  if (isSet(env.DO_NOT_TRACK)) return "DO_NOT_TRACK";
-  if (isSet(env.CI)) return "CI";
-  if (config?.enabled === false) return "datin telemetry disable";
+  if (isSet(env.DATIN_TELEMETRY_DISABLED)) {
+    return "DATIN_TELEMETRY_DISABLED";
+  }
+  if (isSet(env.DO_NOT_TRACK)) {
+    return "DO_NOT_TRACK";
+  }
+  if (isSet(env.CI)) {
+    return "CI";
+  }
+  if (config?.enabled === false) {
+    return "datin telemetry disable";
+  }
   return undefined;
 }
 
@@ -62,10 +72,10 @@ export async function setTelemetry(env: Env, enabled: boolean): Promise<void> {
 }
 
 export interface CommandRun {
-  readonly onboarding?: OnboardingStep[];
+  readonly onboarding?: Array<OnboardingStep>;
   readonly command: string;
   /** Names only. Flag values never leave the machine. */
-  readonly flags: string[];
+  readonly flags: Array<string>;
   readonly ok: boolean;
   readonly errorCode: string | undefined;
   readonly usageError?: UsageError;
@@ -78,7 +88,9 @@ const NOTICE =
 
 async function onboardingAttempt(env: Env): Promise<string> {
   const { onboardingAttemptId } = await readState(env);
-  if (onboardingAttemptId) return onboardingAttemptId;
+  if (onboardingAttemptId) {
+    return onboardingAttemptId;
+  }
   const fresh = randomUUID();
   await updateState(env, { onboardingAttemptId: fresh });
   return fresh;
@@ -88,7 +100,9 @@ async function onboardingAttempt(env: Env): Promise<string> {
 export async function report(deps: Deps, client: Client, run: CommandRun): Promise<void> {
   try {
     const existing = await readConfig(deps.env);
-    if (disabledBy(deps.env, existing)) return;
+    if (disabledBy(deps.env, existing)) {
+      return;
+    }
     const config = existing ?? { installId: randomUUID(), enabled: true, noticeVersion: 0 };
     if (config.noticeVersion < NOTICE_VERSION) {
       deps.stderr.write(NOTICE);

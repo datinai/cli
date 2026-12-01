@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { readPrivateJson, writePrivateFile, writePrivateJson } from "./private-file.ts";
+import { isErrno, isRecord, readPrivateJson, writePrivateFile, writePrivateJson } from "./private-file.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -47,9 +47,10 @@ const EMPTY: LocalState = {
 export const hashOf = (text: string) => createHash("sha256").update(text).digest("hex");
 
 export async function readState(env: Env): Promise<LocalState> {
-  const value = await readPrivateJson(statePath(env));
-  if (typeof value !== "object" || value === null) return EMPTY;
-  const v = value as Record<string, unknown>;
+  const v = await readPrivateJson(statePath(env));
+  if (!isRecord(v)) {
+    return EMPTY;
+  }
   return {
     onboardingAttemptId: typeof v.onboardingAttemptId === "string" ? v.onboardingAttemptId : undefined,
     version: typeof v.version === "number" ? v.version : 0,
@@ -73,7 +74,9 @@ export async function readProfileFile(env: Env): Promise<string | undefined> {
   try {
     return await readFile(profilePath(env), "utf8");
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    if (isErrno(error) && error.code === "ENOENT") {
+      return undefined;
+    }
     throw error;
   }
 }
@@ -84,14 +87,16 @@ export async function writeProfileFile(env: Env, markdown: string): Promise<void
 
 /** Section bodies by heading, without validating anything; enough to compare two copies section by section. */
 export function sectionsOf(markdown: string): Map<string, string> {
-  const sections = new Map<string, string[]>();
-  let current: string[] | undefined;
+  const sections = new Map<string, Array<string>>();
+  let current: Array<string> | undefined;
   for (const line of markdown.replaceAll("\r\n", "\n").split("\n")) {
     const heading = /^##\s+(.+?)\s*$/.exec(line)?.[1]?.toLowerCase();
     if (heading !== undefined) {
       current = [];
       sections.set(heading, current);
-    } else current?.push(line);
+    } else {
+      current?.push(line);
+    }
   }
   return new Map([...sections].map(([heading, lines]) => [heading, lines.join("\n").trim()]));
 }

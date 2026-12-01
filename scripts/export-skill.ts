@@ -2,14 +2,18 @@ import { readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const destination = process.argv[2];
-if (!destination) throw new Error("Usage: bun run skill:export <website-public-directory>");
+if (!destination) {
+  throw new Error("Usage: bun run skill:export <website-public-directory>");
+}
 
 const source = new URL("../skills/datin/", import.meta.url);
 const markdown = await Bun.file(new URL("SKILL.md", source)).text();
 const frontmatter = markdown.split("---\n")[1];
 const name = frontmatter?.match(/^name: (.+)$/m)?.[1];
 const description = frontmatter?.match(/^description: (.+)$/m)?.[1];
-if (name !== "datin" || !description) throw new Error("Expected Datin skill frontmatter with a description");
+if (name !== "datin" || !description) {
+  throw new Error("Expected Datin skill frontmatter with a description");
+}
 
 const files = [
   "SKILL.md",

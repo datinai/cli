@@ -13,8 +13,8 @@ function fakeApi() {
   const state: {
     markdown: string | undefined;
     version: number;
-    contacts: string[];
-    pushes: SaveProfile[];
+    contacts: Array<string>;
+    pushes: Array<SaveProfile>;
   } = {
     markdown: undefined,
     version: 0,
@@ -24,8 +24,12 @@ function fakeApi() {
   const sources = [source("claude-history"), source("codex-history"), source("x", false)];
   const respond = async (request: Request) => {
     const path = new URL(request.url).pathname;
-    if (path === "/v1/sources") return json({ ok: true, data: { sources } });
-    if (path === "/v1/profile/template") return json({ ok: true, data: { markdown: TEMPLATE, sections: [] } });
+    if (path === "/v1/sources") {
+      return json({ ok: true, data: { sources } });
+    }
+    if (path === "/v1/profile/template") {
+      return json({ ok: true, data: { markdown: TEMPLATE, sections: [] } });
+    }
     if (path === "/v1/onboarding") {
       return json({
         ok: true,
@@ -196,7 +200,7 @@ describe("onboarding status", () => {
       { env },
     );
     expect(result.exitCode).toBe(0);
-    const steps = JSON.parse(result.stdout).data.steps as { id: string; state: string }[];
+    const steps = JSON.parse(result.stdout).data.steps as Array<{ id: string; state: string }>;
     expect(steps.find((step) => step.id === "sources")?.state).not.toBe("done");
   });
 

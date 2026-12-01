@@ -1,13 +1,16 @@
-import { type Command, Option } from "@commander-js/extra-typings";
-import { checkModel, type Effort, getModels, type ModelCheck, type ModelsResponse } from "@datin/api-client";
-import { describe, type Finish } from "../define-command.ts";
+import { Option } from "@commander-js/extra-typings";
+import type { Command } from "@commander-js/extra-typings";
+import { checkModel, getModels } from "@datin/api-client";
+import type { Effort, ModelCheck, ModelsResponse } from "@datin/api-client";
+import { describe } from "../define-command.ts";
+import type { Finish } from "../define-command.ts";
 import { apiErrors, localError } from "../lib/errors.ts";
 import { updateState } from "../lib/home.ts";
 import { fromLocal } from "../lib/local.ts";
 import type { CommandOutput } from "../lib/output.ts";
 import { errAsync } from "../lib/result.ts";
 
-const EFFORTS = ["minimal", "low", "medium", "high", "xhigh", "max"] as const satisfies readonly Effort[];
+const EFFORTS = ["minimal", "low", "medium", "high", "xhigh", "max"] as const satisfies ReadonlyArray<Effort>;
 
 function renderList({ data, summary }: CommandOutput<ModelsResponse["data"]>): string {
   const rows = data.providers.map(

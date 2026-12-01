@@ -6,8 +6,8 @@ const TERMS = { version: 2, urls: { terms: "https://datinapp.com/terms", privacy
 const logged = { env: { DATIN_TOKEN: "tok" } };
 
 /** A fake API with the terms routes and the account's recorded consents; records what it was sent. */
-function api(accepted: number[] = []) {
-  const seen: { method: string; path: string; body: unknown; agent: string | null }[] = [];
+function api(accepted: Array<number> = []) {
+  const seen: Array<{ method: string; path: string; body: unknown; agent: string | null }> = [];
   return {
     seen,
     respond: async (request: Request) => {
@@ -19,8 +19,10 @@ function api(accepted: number[] = []) {
         body: text ? JSON.parse(text) : undefined,
         agent: request.headers.get("user-agent"),
       });
-      if (path === "/v1/terms") return json({ ok: true, data: TERMS });
-      if (path === "/v1/onboarding")
+      if (path === "/v1/terms") {
+        return json({ ok: true, data: TERMS });
+      }
+      if (path === "/v1/onboarding") {
         return json({
           ok: true,
           data: {
@@ -29,7 +31,10 @@ function api(accepted: number[] = []) {
             consents: accepted.map((version) => ({ action: "terms", text_version: version })),
           },
         });
-      if (path === "/v1/terms/accept") return json({ ok: true, data: { accepted: true, version: 2 } });
+      }
+      if (path === "/v1/terms/accept") {
+        return json({ ok: true, data: { accepted: true, version: 2 } });
+      }
       return json({}, 404);
     },
   };

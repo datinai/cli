@@ -37,7 +37,7 @@ export interface Context {
   readonly token: () => Promise<ResolvedToken>;
   readonly credentials: CredentialStore;
   /** Record observed completed steps in the existing best-effort telemetry report. */
-  readonly trackOnboarding: (...steps: OnboardingStep[]) => void;
+  readonly trackOnboarding: (...steps: Array<OnboardingStep>) => void;
   /** Progress for whoever is watching; goes to stderr and never into the result on stdout. */
   readonly notify: (event: string, fields: Record<string, unknown>, text: string) => void;
 }

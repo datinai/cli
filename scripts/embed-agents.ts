@@ -14,7 +14,9 @@ const entries = await Promise.all(
   names.map(async (name) => {
     const markdown = await Bun.file(new URL(name, source)).text();
     const title = markdown.match(/^# (.+)$/m)?.[1];
-    if (!title) throw new Error(`${name} has to start with a "# Title" heading`);
+    if (!title) {
+      throw new Error(`${name} has to start with a "# Title" heading`);
+    }
     return { id: name.slice(0, -SUFFIX.length), title, markdown };
   }),
 );
@@ -41,5 +43,5 @@ const lines = [
 ];
 await Bun.write(target, lines.join("\n"));
 // Formatted like every other file, so `generate:check` compares like with like.
-await Bun.$`bunx biome format --write ${fileURLToPath(target)}`.quiet();
+await Bun.$`bunx oxfmt ${fileURLToPath(target)}`.quiet();
 console.log(`embedded ${entries.length} agents into ${fileURLToPath(target)}`);

@@ -14,8 +14,9 @@ const targets = [
 const { values } = parseArgs({ options: { target: { type: "string" } } });
 const requested = values.target ?? `${process.platform === "win32" ? "windows" : process.platform}-${process.arch}`;
 const selected = targets.filter((target) => requested === "all" || target.name === requested);
-if (!selected.length)
+if (!selected.length) {
   throw new Error(`Unknown target: ${requested}. Use ${targets.map((t) => t.name).join(", ")}, or all.`);
+}
 
 const root = new URL("../", import.meta.url);
 for (const target of selected) {
@@ -33,6 +34,8 @@ for (const target of selected) {
       autoloadBunfig: false,
     },
   });
-  if (!result.success) throw new AggregateError(result.logs, `Failed to build ${target.name}`);
+  if (!result.success) {
+    throw new AggregateError(result.logs, `Failed to build ${target.name}`);
+  }
   console.log(outfile);
 }

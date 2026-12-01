@@ -22,7 +22,9 @@ export function openCredentialStore(env: Readonly<Record<string, string | undefi
   const path = join(configDir(env), "credentials.json");
   const readAll = async (): Promise<Record<string, string>> => {
     const value = await readPrivateJson(path);
-    if (typeof value !== "object" || value === null) return {};
+    if (typeof value !== "object" || value === null) {
+      return {};
+    }
     return Object.fromEntries(
       Object.entries(value).filter((pair): pair is [string, string] => typeof pair[1] === "string"),
     );
@@ -33,10 +35,15 @@ export function openCredentialStore(env: Readonly<Record<string, string | undefi
     set: async (account, token) => writePrivateJson(path, { ...(await readAll()), [account]: token }),
     delete: async (account) => {
       const all = await readAll();
-      if (!Object.hasOwn(all, account)) return;
+      if (!Object.hasOwn(all, account)) {
+        return;
+      }
       const { [account]: _removed, ...rest } = all;
-      if (Object.keys(rest).length === 0) await removeFile(path);
-      else await writePrivateJson(path, rest);
+      if (Object.keys(rest).length === 0) {
+        await removeFile(path);
+      } else {
+        await writePrivateJson(path, rest);
+      }
     },
   };
 }

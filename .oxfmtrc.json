@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "sortImports": { "newlinesBetween": false },
+  "sortPackageJson": false,
+  "ignorePatterns": ["**/generated", "**/openapi.json", "**/dist", "**/*.md", "**/*.yml", "**/*.yaml"]
+}

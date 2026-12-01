@@ -30,7 +30,7 @@ export function logoutPaths(env: Readonly<Record<string, string | undefined>>) {
 export async function unfinishedLogoutWork(
   env: Readonly<Record<string, string | undefined>>,
   now: Date,
-): Promise<string[]> {
+): Promise<Array<string>> {
   const [draft, state, decisions, pending, evidence] = await Promise.all([
     readProfileFile(env),
     readState(env),
@@ -39,18 +39,26 @@ export async function unfinishedLogoutWork(
     readEvidenceSnapshot(env),
   ]);
   const synced = draft !== undefined && hashOf(draft) === state.syncedHash;
-  const unfinished: string[] = [];
-  if (draft !== undefined && !synced) unfinished.push("unpushed profile draft");
-  if (evidence.hasContent && evidence.hash !== state.syncedEvidenceHash)
+  const unfinished: Array<string> = [];
+  if (draft !== undefined && !synced) {
+    unfinished.push("unpushed profile draft");
+  }
+  if (evidence.hasContent && evidence.hash !== state.syncedEvidenceHash) {
     unfinished.push("local evidence not included in the last profile sync");
-  if (Object.values(decisions).some((decision) => decision.consent === "granted" && decision.status === undefined))
+  }
+  if (Object.values(decisions).some((decision) => decision.consent === "granted" && decision.status === undefined)) {
     unfinished.push("unfinished source scans");
-  if (pending && !(Date.parse(pending.expiresAt) <= now.getTime())) unfinished.push("pending sign-in");
+  }
+  if (pending && !(Date.parse(pending.expiresAt) <= now.getTime())) {
+    unfinished.push("pending sign-in");
+  }
   return unfinished;
 }
 
 export async function clearLogoutData(paths: ReturnType<typeof logoutPaths>): Promise<void> {
-  for (const path of paths.files) await removeFile(path);
+  for (const path of paths.files) {
+    await removeFile(path);
+  }
   // rm removes a symlink itself, without deleting the directory it points to.
   await rm(paths.evidence, { recursive: true, force: true });
 }

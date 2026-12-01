@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "extends": ["./node_modules/lint-config/oxlint/base.json"],
+  "ignorePatterns": ["**/generated/**", "**/dist/**"],
+  "overrides": [
+    {
+      // Scripts and tests talk to people; only CLI source must go through the renderer.
+      "files": ["scripts/**", "packages/*/test/**"],
+      "rules": { "no-console": "off" }
+    },
+    {
+      "files": ["packages/*/test/**"],
+      "rules": {
+        // Tests read the CLI's JSON output and the expectations check its shape.
+        "typescript/no-unsafe-type-assertion": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-return": "off",
+        // Fixture helpers stay inside the describe block that uses them.
+        "unicorn/consistent-function-scoping": "off"
+      }
+    }
+  ]
+}

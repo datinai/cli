@@ -1,6 +1,8 @@
-import { type Command, InvalidArgumentError } from "@commander-js/extra-typings";
+import { InvalidArgumentError } from "@commander-js/extra-typings";
+import type { Command } from "@commander-js/extra-typings";
 import { acceptTerms, getOnboardingFacts, getTerms } from "@datin/api-client";
-import { describe, type Finish } from "../define-command.ts";
+import { describe } from "../define-command.ts";
+import type { Finish } from "../define-command.ts";
 import { apiErrors, authedErrors, localError } from "../lib/errors.ts";
 import { fromLocal } from "../lib/local.ts";
 import { errAsync, okAsync } from "../lib/result.ts";
@@ -24,7 +26,9 @@ export function registerTerms(program: Command, finish: Finish): void {
             .andThen(({ data }) =>
               fromLocal(context.token(), "read the stored login").andThen((resolved) => {
                 // Logged out, the links and version still stand; only whether this account said yes is unknown.
-                if (!resolved.token) return okAsync({ data: { ...data, accepted: undefined } });
+                if (!resolved.token) {
+                  return okAsync({ data: { ...data, accepted: undefined } });
+                }
                 return context
                   .authed()
                   .andThen((api) => api.call((client) => getOnboardingFacts({ client })))
@@ -68,8 +72,9 @@ export function registerTerms(program: Command, finish: Finish): void {
       // A positional argument, not `--version`: that flag belongs to the program and prints the CLI's version.
       .argument("<version>", "the version from `datin terms show`", (value) => {
         const version = Number(value);
-        if (!Number.isInteger(version) || version < 1)
+        if (!Number.isInteger(version) || version < 1) {
           throw new InvalidArgumentError("It has to be a whole number, 1 or more");
+        }
         return version;
       })
       .option("--yes", "the user read the terms and privacy policy and agreed")

@@ -1,8 +1,10 @@
 import type { Command } from "@commander-js/extra-typings";
 import { getProfile, getProfileTemplate, saveProfile } from "@datin/api-client";
 import type { Context } from "../context.ts";
-import { describe, type Finish } from "../define-command.ts";
-import { apiErrors, authedErrors, type DatinError, localError } from "../lib/errors.ts";
+import { describe } from "../define-command.ts";
+import type { Finish } from "../define-command.ts";
+import { apiErrors, authedErrors, localError } from "../lib/errors.ts";
+import type { DatinError } from "../lib/errors.ts";
 import {
   hashOf,
   localCopyPath,
@@ -13,8 +15,8 @@ import {
   updateState,
   writeProfileFile,
 } from "../lib/home.ts";
-import { fromLocal } from "../lib/local.ts";
 import { readEvidenceSnapshot } from "../lib/local-sources.ts";
+import { fromLocal } from "../lib/local.ts";
 import { writePrivateFile } from "../lib/private-file.ts";
 import { err, ok } from "../lib/result.ts";
 
@@ -49,7 +51,9 @@ export function registerProfile(program: Command, finish: Finish): void {
                   (async () => {
                     const path = profilePath(context.deps.env);
                     const exists = (await readProfileFile(context.deps.env)) !== undefined;
-                    if (options.write && !exists) await writeProfileFile(context.deps.env, template.data.markdown);
+                    if (options.write && !exists) {
+                      await writeProfileFile(context.deps.env, template.data.markdown);
+                    }
                     return {
                       ...template,
                       data: { ...template.data, path, written: Boolean(options.write) && !exists },
@@ -119,7 +123,9 @@ export function registerProfile(program: Command, finish: Finish): void {
                 return safe(
                   (async () => {
                     // The copy goes first: if writing it fails, the draft is still untouched in datin.md.
-                    if (kept && local !== undefined) await writePrivateFile(kept, local);
+                    if (kept && local !== undefined) {
+                      await writePrivateFile(kept, local);
+                    }
                     await writeProfileFile(context.deps.env, data.markdown);
                     await updateState(context.deps.env, { version: data.version, syncedHash: hashOf(data.markdown) });
                     const path = profilePath(context.deps.env);
@@ -157,7 +163,9 @@ export function registerProfile(program: Command, finish: Finish): void {
               readEvidenceSnapshot(context.deps.env),
             ]),
           ).andThen(([markdown, state, evidence]) => {
-            if (markdown === undefined) return err(noLocalFile(context));
+            if (markdown === undefined) {
+              return err(noLocalFile(context));
+            }
             // Defaults to the model `datin models check` saw, so the agent need not repeat it.
             const agentModel = options.agentModel ?? state.agentModel;
             return context
@@ -203,10 +211,14 @@ export function registerProfile(program: Command, finish: Finish): void {
         finish(
           (context) =>
             safe(readProfileFile(context.deps.env)).andThen((local) => {
-              if (local === undefined) return err(noLocalFile(context));
+              if (local === undefined) {
+                return err(noLocalFile(context));
+              }
               return serverProfile(context).andThen(({ data }) => {
                 const mine = sectionsOf(local);
-                if ([...mine.values()].some((body) => body.length > 0)) context.trackOnboarding("draft");
+                if ([...mine.values()].some((body) => body.length > 0)) {
+                  context.trackOnboarding("draft");
+                }
                 const theirs = sectionsOf(data.markdown);
                 const changed = [...new Set([...mine.keys(), ...theirs.keys()])]
                   .filter((heading) => (mine.get(heading) ?? "") !== (theirs.get(heading) ?? ""))

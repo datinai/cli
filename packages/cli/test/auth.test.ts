@@ -26,11 +26,13 @@ const me = { ok: true, data: { id: "u1", name: "Ada", email: "ada@example.com" }
 /** A fake API where the user confirms after `pollsBeforeApproval` polls. */
 function fakeApi(pollsBeforeApproval: number) {
   let polls = 0;
-  const seen: { path: string; authorization: string | null }[] = [];
+  const seen: Array<{ path: string; authorization: string | null }> = [];
   const respond = async (request: Request) => {
     const path = new URL(request.url).pathname;
     seen.push({ path, authorization: request.headers.get("authorization") });
-    if (path === "/v1/auth/device") return json(started);
+    if (path === "/v1/auth/device") {
+      return json(started);
+    }
     if (path === "/v1/auth/device/token") {
       return polls++ < pollsBeforeApproval
         ? json(pending, 400)
@@ -41,7 +43,9 @@ function fakeApi(pollsBeforeApproval: number) {
         ? json(me)
         : json({ ok: false, error: { code: "auth_required", message: "no", retryable: false } }, 401);
     }
-    if (path === "/v1/auth/logout") return json({ ok: true, data: { logged_out: true } });
+    if (path === "/v1/auth/logout") {
+      return json({ ok: true, data: { logged_out: true } });
+    }
     return json({}, 404);
   };
   return { respond, seen };
@@ -224,7 +228,8 @@ describe("token precedence and status", () => {
     const out = await datin(["logout"], api.respond, { env: { ...env, DATIN_TOKEN: "from_env" } });
     expect(JSON.parse(out.stdout).data).toMatchObject({ logged_out: true, was_logged_in: true, revoked: true });
     const revoked = api.seen.filter((call) => call.path === "/v1/auth/logout").map((call) => call.authorization);
-    expect(revoked.sort()).toEqual(["Bearer from_env", "Bearer tok_123"]);
+    expect(revoked).toHaveLength(2);
+    expect(revoked).toEqual(expect.arrayContaining(["Bearer from_env", "Bearer tok_123"]));
     expect(await openCredentialStore(env).get("https://api.datinapp.com")).toBeUndefined();
     expect((await datin(["whoami"], api.respond, { env })).exitCode).toBe(exitCodes.auth_required);
   });

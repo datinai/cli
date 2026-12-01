@@ -1,14 +1,20 @@
-import { type Command, InvalidArgumentError } from "@commander-js/extra-typings";
-import { finishDeviceLogin, getMe, logout, type Me, startDeviceLogin } from "@datin/api-client";
+import { InvalidArgumentError } from "@commander-js/extra-typings";
+import type { Command } from "@commander-js/extra-typings";
+import { finishDeviceLogin, getMe, logout, startDeviceLogin } from "@datin/api-client";
+import type { Me } from "@datin/api-client";
 import type { Context } from "../context.ts";
-import { describe, type Finish } from "../define-command.ts";
+import { describe } from "../define-command.ts";
+import type { Finish } from "../define-command.ts";
 import { loginAccount } from "../lib/credentials/store.ts";
-import { apiErrors, authedErrors, type DatinError, localError } from "../lib/errors.ts";
+import { apiErrors, authedErrors, localError } from "../lib/errors.ts";
+import type { DatinError } from "../lib/errors.ts";
 import { fromLocal } from "../lib/local.ts";
 import { clearLogoutData, logoutPaths, unfinishedLogoutWork } from "../lib/logout.ts";
 import type { CommandOutput } from "../lib/output.ts";
-import { type PendingLogin, pendingLogin } from "../lib/pending-login.ts";
-import { err, errAsync, ok, okAsync, type Result, ResultAsync } from "../lib/result.ts";
+import { pendingLogin } from "../lib/pending-login.ts";
+import type { PendingLogin } from "../lib/pending-login.ts";
+import { err, errAsync, ok, okAsync, ResultAsync } from "../lib/result.ts";
+import type { Result } from "../lib/result.ts";
 
 interface LoginStarted {
   readonly user_code: string;
@@ -107,7 +113,9 @@ async function poll(
       await pendingLogin.clear(env);
       // The new login, even when `DATIN_TOKEN` or `--token` name someone else for other commands.
       const me = await context.withToken(token).call((client) => getMe({ client }));
-      if (me.isErr()) return err(me.error);
+      if (me.isErr()) {
+        return err(me.error);
+      }
       context.trackOnboarding("login");
       return ok({
         data: { logged_in: true, user: me.value.data, stored_in: context.credentials.path },
@@ -117,14 +125,20 @@ async function poll(
     }
 
     if (polled.error.code !== "login_pending") {
-      if (polled.error.code === "login_expired") await pendingLogin.clear(env);
+      if (polled.error.code === "login_expired") {
+        await pendingLogin.clear(env);
+      }
       return err(polled.error);
     }
     const suggested = polled.error.details?.interval;
-    if (typeof suggested === "number") interval = suggested;
+    if (typeof suggested === "number") {
+      interval = suggested;
+    }
     if (now().getTime() + interval * 1000 > deadline) {
       const expired = now().getTime() + interval * 1000 > expiry;
-      if (expired) await pendingLogin.clear(env);
+      if (expired) {
+        await pendingLogin.clear(env);
+      }
       return err(
         expired
           ? {
@@ -180,13 +194,14 @@ export function registerAuth(program: Command, finish: Finish): void {
         "plain login or --wait: stop after this long; 0 polls once; login stays resumable",
         (value) => {
           const seconds = Number(value);
-          if (!/^\d+$/.test(value) || !Number.isSafeInteger(seconds))
+          if (!/^\d+$/.test(value) || !Number.isSafeInteger(seconds)) {
             throw new InvalidArgumentError("Timeout must be a whole number of seconds, 0 or greater");
+          }
           return seconds;
         },
       )
       .action((options) => {
-        if (options.wait === false)
+        if (options.wait === false) {
           return finish(
             (context) =>
               existingLogin(context).andThen(
@@ -196,7 +211,10 @@ export function registerAuth(program: Command, finish: Finish): void {
             ({ data, summary }) =>
               "already" in data ? (summary ?? "") : `Open ${data.verification_uri_complete}\nCode: ${data.user_code}`,
           );
-        if (options.wait === true) return finish((context) => wait(context, options.timeout), renderLoggedIn);
+        }
+        if (options.wait === true) {
+          return finish((context) => wait(context, options.timeout), renderLoggedIn);
+        }
         return finish(
           (context) =>
             start(context).andThen((pending) => {
@@ -250,10 +268,10 @@ export function registerAuth(program: Command, finish: Finish): void {
         finish((context) => {
           const paths = logoutPaths(context.deps.env);
           const inspect = options.yes
-            ? okAsync<string[], DatinError>([])
+            ? okAsync<Array<string>, DatinError>([])
             : fromLocal(unfinishedLogoutWork(context.deps.env, context.deps.now()), "check for unfinished local work");
           return inspect.andThen((unfinished) => {
-            if (unfinished.length > 0)
+            if (unfinished.length > 0) {
               return errAsync(
                 localError(
                   "confirmation_required",
@@ -272,6 +290,7 @@ export function registerAuth(program: Command, finish: Finish): void {
                   },
                 ),
               );
+            }
             // The token in use (`--token`, `DATIN_TOKEN` or the stored one) and the stored one, if different:
             // logging out must not leave a working login behind on disk.
             return fromLocal(

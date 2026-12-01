@@ -1,14 +1,15 @@
-import type { Command } from "@commander-js/extra-typings";
-import { describe, type Finish, metaOf } from "../define-command.ts";
+import type { Command, CommandUnknownOpts } from "@commander-js/extra-typings";
+import { describe, metaOf } from "../define-command.ts";
+import type { Finish } from "../define-command.ts";
 import { okAsync } from "../lib/result.ts";
 
 interface CommandEntry {
   readonly command: string;
   readonly description: string;
-  readonly arguments: { name: string; required: boolean; description: string }[];
-  readonly options: CommandOption[];
-  readonly examples: readonly string[];
-  readonly errors: readonly string[];
+  readonly arguments: Array<{ name: string; required: boolean; description: string }>;
+  readonly options: Array<CommandOption>;
+  readonly examples: ReadonlyArray<string>;
+  readonly errors: ReadonlyArray<string>;
   readonly destructive: boolean;
 }
 
@@ -20,30 +21,34 @@ interface CommandOption {
   readonly value_required: boolean;
   readonly value_optional: boolean;
   readonly default?: unknown;
-  readonly choices?: readonly string[];
+  readonly choices?: ReadonlyArray<string>;
 }
 
-function optionsOf(command: Pick<Command, "options">): CommandOption[] {
+function optionsOf(command: Pick<Command, "options">): Array<CommandOption> {
   return command.options.map((option) => ({
     flags: option.flags,
     description: option.description,
     required: option.mandatory,
     value_required: option.required,
     value_optional: option.optional,
-    ...(option.defaultValue !== undefined && { default: option.defaultValue }),
+    ...(option.defaultValue !== undefined && { default: option.defaultValue as unknown }),
     ...(option.argChoices && { choices: option.argChoices }),
   }));
 }
 
-function catalog(root: Command): CommandEntry[] {
-  const entries: CommandEntry[] = [];
-  const visit = (command: Command, path: string[]) => {
+function catalog(root: CommandUnknownOpts): Array<CommandEntry> {
+  const entries: Array<CommandEntry> = [];
+  const visit = (command: CommandUnknownOpts, path: Array<string>) => {
     for (const child of command.commands) {
       const childPath = [...path, child.name()];
-      if (child.commands.length > 0) visit(child as Command, childPath);
+      if (child.commands.length > 0) {
+        visit(child, childPath);
+      }
       const meta = metaOf(child);
       // A group like `profile` is only a heading; a command with subcommands of its own (`models`) is listed too.
-      if (child.commands.length > 0 && !meta) continue;
+      if (child.commands.length > 0 && !meta) {
+        continue;
+      }
       entries.push({
         command: childPath.join(" "),
         description: child.description(),

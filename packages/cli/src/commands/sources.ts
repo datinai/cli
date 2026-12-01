@@ -3,9 +3,10 @@ import type { Command } from "@commander-js/extra-typings";
 import type { Source } from "@datin/api-client";
 import { fetchXPosts, listSources } from "@datin/api-client";
 import type { Context } from "../context.ts";
-import { describe, type Finish } from "../define-command.ts";
-import { apiErrors, authedErrors, type DatinError, localError } from "../lib/errors.ts";
-import { fromLocal } from "../lib/local.ts";
+import { describe } from "../define-command.ts";
+import type { Finish } from "../define-command.ts";
+import { apiErrors, authedErrors, localError } from "../lib/errors.ts";
+import type { DatinError } from "../lib/errors.ts";
 import {
   evidenceDir,
   extractionPrompt,
@@ -17,7 +18,9 @@ import {
   recordDecision,
   sourcesComplete,
 } from "../lib/local-sources.ts";
-import { errAsync, okAsync, type ResultAsync } from "../lib/result.ts";
+import { fromLocal } from "../lib/local.ts";
+import { errAsync, okAsync } from "../lib/result.ts";
+import type { ResultAsync } from "../lib/result.ts";
 
 const CONNECTED = ["x"] as const;
 const unknownSource = (id: string) =>
@@ -32,7 +35,7 @@ const evidencePath = (context: Context, id: string) => join(evidenceDir(context.
 
 const consentCommand = (id: string) => `datin sources consent ${id} --granted`;
 
-type KnownSource = { readonly source: Source; readonly catalogue: readonly Source[] };
+type KnownSource = { readonly source: Source; readonly catalogue: ReadonlyArray<Source> };
 
 function knownSource(context: Context, id: string): ResultAsync<KnownSource, DatinError> {
   return context.api
@@ -65,8 +68,9 @@ function allowed(context: Context, id: string): ResultAsync<KnownSource, DatinEr
     return fromLocal(readDecisions(context.deps.env), "read the source decisions on this machine").andThen(
       (decisions) => {
         const decision = decisions[id];
-        if (decision?.consent === "granted" && decision.consentVersion === source.consent.version)
+        if (decision?.consent === "granted" && decision.consentVersion === source.consent.version) {
           return okAsync(known);
+        }
         return errAsync<KnownSource, DatinError>({
           code: "consent_required",
           message:
@@ -119,7 +123,9 @@ export function registerSources(program: Command, finish: Finish): void {
                     sources.filter((s) => "on_this_machine" in s && !s.on_this_machine).map((s) => s.id),
                   );
                   // With nothing on this machine to ask about, the sources step is already done.
-                  if (sourcesComplete(data.sources, decisions, notHere)) context.trackOnboarding("sources");
+                  if (sourcesComplete(data.sources, decisions, notHere)) {
+                    context.trackOnboarding("sources");
+                  }
                   return { data: { sources } };
                 }),
               ),
@@ -169,7 +175,9 @@ export function registerSources(program: Command, finish: Finish): void {
                 ),
               )
               .map(([decisions, notHere]) => {
-                if (sourcesComplete(catalogue, decisions, notHere)) context.trackOnboarding("sources");
+                if (sourcesComplete(catalogue, decisions, notHere)) {
+                  context.trackOnboarding("sources");
+                }
                 return {
                   data: { source, consent, consent_version: known.consent.version },
                   summary:
@@ -275,17 +283,19 @@ export function registerSources(program: Command, finish: Finish): void {
                   (async () => {
                     const decisions = await readDecisions(context.deps.env);
                     // An explicit skip records a decision for the current catalogue version.
-                    if (decisions[source]?.consentVersion !== known.consent.version)
+                    if (decisions[source]?.consentVersion !== known.consent.version) {
                       await recordDecision(
                         context.deps.env,
                         source,
                         { consent: "declined", consentVersion: known.consent.version },
                         context.deps.now(),
                       );
+                    }
                     await markStatus(context.deps.env, source, status);
                     const notHere = await historiesNotHere(catalogue, context.deps.env);
-                    if (sourcesComplete(catalogue, await readDecisions(context.deps.env), notHere))
+                    if (sourcesComplete(catalogue, await readDecisions(context.deps.env), notHere)) {
                       context.trackOnboarding("sources");
+                    }
                   })(),
                   "save the source's status on this machine",
                 ).map(() => ({
@@ -317,7 +327,9 @@ export function registerSources(program: Command, finish: Finish): void {
       )
       .action((source) =>
         finish((context) => {
-          if (source !== "x") return unknownSource(source);
+          if (source !== "x") {
+            return unknownSource(source);
+          }
           // The website lives on the API's sibling origin: api.example.com → example.com.
           const site = new URL(context.apiUrl);
           site.hostname = site.hostname.replace(/^api\./, "");
@@ -342,7 +354,9 @@ export function registerSources(program: Command, finish: Finish): void {
       )
       .action((source, options) =>
         finish((context) => {
-          if (source !== "x") return unknownSource(source);
+          if (source !== "x") {
+            return unknownSource(source);
+          }
           return context
             .authed()
             .andThen((api) =>

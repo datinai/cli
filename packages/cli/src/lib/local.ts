@@ -1,4 +1,6 @@
-import { type DatinError, localError } from "./errors.ts";
+import { localError } from "./errors.ts";
+import type { DatinError } from "./errors.ts";
+import { isErrno } from "./private-file.ts";
 import { ResultAsync } from "./result.ts";
 
 /**
@@ -8,8 +10,7 @@ import { ResultAsync } from "./result.ts";
 export function fromLocal<T>(work: Promise<T>, doing: string): ResultAsync<T, DatinError> {
   return ResultAsync.fromPromise(work, (cause) => {
     const reason = cause instanceof Error ? cause.message : String(cause);
-    const path =
-      typeof (cause as NodeJS.ErrnoException)?.path === "string" ? (cause as NodeJS.ErrnoException).path : undefined;
+    const path = isErrno(cause) ? cause.path : undefined;
     return localError("local_state_error", `Could not ${doing}: ${reason}`, {
       hint: "Check that ~/.datin and ~/.config/datin are readable and writable by you. A corrupted file there can be deleted; datin recreates it",
       details: { ...(path && { path }) },

@@ -1,10 +1,12 @@
 import type { Command } from "@commander-js/extra-typings";
-import { getOnboardingFacts, listSources, type OnboardingStep, type Source } from "@datin/api-client";
-import { describe, type Finish } from "../define-command.ts";
+import { getOnboardingFacts, listSources } from "@datin/api-client";
+import type { OnboardingStep, Source } from "@datin/api-client";
+import { describe } from "../define-command.ts";
+import type { Finish } from "../define-command.ts";
 import { apiErrors } from "../lib/errors.ts";
 import { hashOf, readProfileFile, readState, sectionsOf } from "../lib/home.ts";
-import { fromLocal } from "../lib/local.ts";
 import { historiesNotHere, readDecisions, sourcesComplete } from "../lib/local-sources.ts";
+import { fromLocal } from "../lib/local.ts";
 import { errAsync, okAsync, ResultAsync } from "../lib/result.ts";
 
 type StepState = "done" | "current" | "todo" | "unavailable";
@@ -14,25 +16,31 @@ interface Step {
   readonly title: string;
   readonly state: StepState;
   readonly why: string;
-  readonly next: string[];
+  readonly next: Array<string>;
 }
 
 interface Fact {
   readonly id: OnboardingStep;
   readonly title: string;
   readonly why: string;
-  readonly next: string[];
+  readonly next: Array<string>;
   /** `undefined` means this version of datin cannot do the step yet. */
   readonly done: boolean | undefined;
 }
 
 /** The first step that is not done becomes `current`; nothing here is stored, it is all worked out from facts. */
-function toSteps(facts: Fact[]): Step[] {
+function toSteps(facts: Array<Fact>): Array<Step> {
   let currentTaken = false;
   return facts.map(({ done, ...fact }) => {
-    if (done === undefined) return { ...fact, state: "unavailable", next: [] };
-    if (done) return { ...fact, state: "done", next: [] };
-    if (currentTaken) return { ...fact, state: "todo", next: [] };
+    if (done === undefined) {
+      return { ...fact, state: "unavailable", next: [] };
+    }
+    if (done) {
+      return { ...fact, state: "done", next: [] };
+    }
+    if (currentTaken) {
+      return { ...fact, state: "todo", next: [] };
+    }
     currentTaken = true;
     return { ...fact, state: "current" };
   });
@@ -78,7 +86,7 @@ export function registerOnboarding(program: Command, finish: Finish): void {
                     fromLocal(
                       historiesNotHere(data.sources, context.deps.env),
                       "check which agent histories are on this machine",
-                    ).map((notHere): { sources: readonly Source[]; notHere: ReadonlySet<string> } | undefined => ({
+                    ).map((notHere): { sources: ReadonlyArray<Source>; notHere: ReadonlySet<string> } | undefined => ({
                       sources: data.sources,
                       notHere,
                     })),

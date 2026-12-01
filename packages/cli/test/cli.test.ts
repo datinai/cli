@@ -95,7 +95,7 @@ describe("self-description", () => {
   });
 
   test("the API URL can be overridden by flag or environment", async () => {
-    const seen: string[] = [];
+    const seen: Array<string> = [];
     const respond = (request: Request) => {
       seen.push(new URL(request.url).origin);
       return json(models);
@@ -107,7 +107,7 @@ describe("self-description", () => {
   });
 
   test("plain http is refused unless the API is on this machine, from the flag and the environment alike", async () => {
-    const seen: string[] = [];
+    const seen: Array<string> = [];
     const respond = (request: Request) => {
       seen.push(new URL(request.url).origin);
       return json(models);
@@ -169,7 +169,7 @@ describe("things an agent gets wrong", () => {
 describe("rate limits", () => {
   test("a short wait the API asks for is sat out once, with a note on stderr", async () => {
     let calls = 0;
-    const paused: number[] = [];
+    const paused: Array<number> = [];
     const result = await datin(
       ["models"],
       () =>
@@ -268,7 +268,7 @@ describe("models check", () => {
       exitCodes.usage_error,
     );
 
-    const queries: string[] = [];
+    const queries: Array<string> = [];
     const home = { DATIN_HOME: mkdtempSync(join(tmpdir(), "datin-models-")) };
     const respond = (request: Request) => {
       queries.push(new URL(request.url).search);

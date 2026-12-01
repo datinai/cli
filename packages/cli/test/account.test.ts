@@ -15,7 +15,7 @@ const machine = () => {
 
 /** A fake API that records what it was asked and answers each route with `answer`. */
 function api(answer: (request: Request, body: unknown) => Response) {
-  const seen: { method: string; path: string; body: unknown }[] = [];
+  const seen: Array<{ method: string; path: string; body: unknown }> = [];
   return {
     seen,
     respond: async (request: Request) => {

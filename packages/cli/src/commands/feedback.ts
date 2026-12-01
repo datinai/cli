@@ -1,10 +1,13 @@
 import { platform } from "node:os";
-import { type Command, Option } from "@commander-js/extra-typings";
-import { createFeedback, type NewFeedback } from "@datin/api-client";
-import { describe, type Finish } from "../define-command.ts";
+import { Option } from "@commander-js/extra-typings";
+import type { Command } from "@commander-js/extra-typings";
+import { createFeedback } from "@datin/api-client";
+import type { NewFeedback } from "@datin/api-client";
+import { describe } from "../define-command.ts";
+import type { Finish } from "../define-command.ts";
 import { authedErrors } from "../lib/errors.ts";
 
-const KINDS = ["bug", "idea", "other"] as const satisfies readonly NewFeedback["kind"][];
+const KINDS = ["bug", "idea", "other"] as const satisfies ReadonlyArray<NewFeedback["kind"]>;
 
 export function registerFeedback(program: Command, finish: Finish): void {
   const feedback = program

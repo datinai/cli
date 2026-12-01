@@ -17,13 +17,15 @@ const machine = (unattended: string) => {
 
 /** Records every request; answers `check` the way the API does when there is nothing new. */
 function api() {
-  const seen: string[] = [];
+  const seen: Array<string> = [];
   return {
     seen,
     respond: (request: Request) => {
       const path = new URL(request.url).pathname;
       seen.push(`${request.method} ${path}`);
-      if (path === "/v1/check") return json({ ok: true, data: { updates: [], has_more: false } });
+      if (path === "/v1/check") {
+        return json({ ok: true, data: { updates: [], has_more: false } });
+      }
       return json({ ok: false, error: { code: "not_found", message: "no", retryable: false } }, 404);
     },
   };

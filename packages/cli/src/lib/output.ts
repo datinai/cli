@@ -1,11 +1,16 @@
 import type { NextCommand } from "@datin/api-client";
-import { type DatinError, dailyLimitOf } from "./errors.ts";
+import { dailyLimitOf } from "./errors.ts";
+import type { DatinError } from "./errors.ts";
 
 /** "3 h 12 min", "4 min", "20 s": precise enough to plan around, never a raw second count. */
 function formatWait(seconds: number): string {
-  if (seconds < 60) return `${Math.ceil(seconds)} s`;
+  if (seconds < 60) {
+    return `${Math.ceil(seconds)} s`;
+  }
   const minutes = Math.ceil(seconds / 60);
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) {
+    return `${minutes} min`;
+  }
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
@@ -21,7 +26,7 @@ export type OutputMode = "json" | "human";
 export interface CommandOutput<Data> {
   readonly data: Data;
   readonly summary?: string;
-  readonly next?: NextCommand[];
+  readonly next?: Array<NextCommand>;
 }
 
 /**
@@ -34,16 +39,18 @@ function isActive(code: number): boolean {
   return (
     (code < 0x20 && code !== 0x09 && code !== 0x0a) ||
     (code >= 0x7f && code <= 0x9f) ||
-    (code >= 0x202a && code <= 0x202e) ||
-    (code >= 0x2066 && code <= 0x2069) ||
-    (code >= 0xe0000 && code <= 0xe007f)
+    (code >= 0x20_2a && code <= 0x20_2e) ||
+    (code >= 0x20_66 && code <= 0x20_69) ||
+    (code >= 0xe_00_00 && code <= 0xe_00_7f)
   );
 }
 
 /** Terminal text: active code points become a visible replacement mark. */
 export function forTerminal(text: string): string {
   let out = "";
-  for (const character of text) out += isActive(character.codePointAt(0) ?? 0) ? "\uFFFD" : character;
+  for (const character of text) {
+    out += isActive(character.codePointAt(0) ?? 0) ? "\uFFFD" : character;
+  }
   return out;
 }
 
@@ -58,7 +65,9 @@ export function toJson(value: unknown): string {
       out += character;
       continue;
     }
-    for (let i = 0; i < character.length; i++) out += `\\u${character.charCodeAt(i).toString(16).padStart(4, "0")}`;
+    for (let i = 0; i < character.length; i++) {
+      out += `\\u${character.charCodeAt(i).toString(16).padStart(4, "0")}`;
+    }
   }
   return out;
 }
@@ -78,15 +87,19 @@ export class Output {
   ) {}
 
   /** Only Datin hints inherit safe globals; credentials and external commands are never copied. */
-  private next(steps: NextCommand[] | undefined): NextCommand[] | undefined {
+  private next(steps: Array<NextCommand> | undefined): Array<NextCommand> | undefined {
     return steps?.map((step) => {
-      if (!step.command.startsWith("datin ")) return step;
-      const flags: string[] = [];
+      if (!step.command.startsWith("datin ")) {
+        return step;
+      }
+      const flags: Array<string> = [];
       if (this.context.apiUrl && !/(?:^|\s)--api-url(?:[=\s]|$)/.test(step.command)) {
-        const quoted = `'${this.context.apiUrl.replaceAll("'", "'\\''")}'`;
+        const quoted = `'${this.context.apiUrl.replaceAll("'", String.raw`'\''`)}'`;
         flags.push(`--api-url ${quoted}`);
       }
-      if (this.context.json && !/(?:^|\s)--json(?:\s|$)/.test(step.command)) flags.push("--json");
+      if (this.context.json && !/(?:^|\s)--json(?:\s|$)/.test(step.command)) {
+        flags.push("--json");
+      }
       return flags.length ? { ...step, command: `datin ${flags.join(" ")} ${step.command.slice(6)}` } : step;
     });
   }
@@ -98,9 +111,12 @@ export class Output {
       return;
     }
     const body = render ? render(output) : (output.summary ?? JSON.stringify(output.data, null, 2));
-    if (body) this.stdout.write(`${forTerminal(body)}\n`);
-    for (const step of next ?? [])
+    if (body) {
+      this.stdout.write(`${forTerminal(body)}\n`);
+    }
+    for (const step of next ?? []) {
       this.stderr.write(forTerminal(`next: ${step.command}${step.when ? `  (${step.when})` : ""}\n`));
+    }
   }
 
   /** A progress line on stderr: one JSON object per line for machines, plain text for people. */
@@ -122,8 +138,11 @@ export class Output {
       const again = typeof wait === "number" ? `, try again in ${formatWait(wait)}` : "";
       this.stderr.write(forTerminal(`limit: daily ${limit.replace("_", " ")}${again}\n`));
     }
-    if (error.hint) this.stderr.write(forTerminal(`hint: ${error.hint}\n`));
-    for (const step of next ?? [])
+    if (error.hint) {
+      this.stderr.write(forTerminal(`hint: ${error.hint}\n`));
+    }
+    for (const step of next ?? []) {
       this.stderr.write(forTerminal(`next: ${step.command}${step.when ? `  (${step.when})` : ""}\n`));
+    }
   }
 }
