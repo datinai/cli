@@ -1,18 +1,19 @@
 import type { Command } from "@commander-js/extra-typings";
-import { describe, type Finish } from "../define-command.ts";
+import { describe } from "../define-command.ts";
+import type { Finish } from "../define-command.ts";
 import { fromLocal } from "../lib/local.ts";
 import { setTelemetry, telemetryStatus } from "../lib/telemetry.ts";
+
+const status = (env: Readonly<Record<string, string | undefined>>) =>
+  fromLocal(telemetryStatus(env), "read or change the telemetry setting").map((data) => ({
+    data,
+    summary: data.enabled ? "Anonymous usage data is on" : `Anonymous usage data is off (${data.disabled_by})`,
+  }));
 
 export function registerTelemetry(program: Command, finish: Finish): void {
   const telemetry = program
     .command("telemetry")
     .description("Anonymous usage data: command names, flag names and error codes; never values or anything about you");
-
-  const status = (env: Readonly<Record<string, string | undefined>>) =>
-    fromLocal(telemetryStatus(env), "read or change the telemetry setting").map((data) => ({
-      data,
-      summary: data.enabled ? "Anonymous usage data is on" : `Anonymous usage data is off (${data.disabled_by})`,
-    }));
 
   describe(
     telemetry

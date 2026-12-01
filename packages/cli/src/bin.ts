@@ -19,7 +19,10 @@ try {
     nodeVersion: process.version,
     bunVersion: process.versions.bun,
     now: () => new Date(),
-    sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+    sleep: (milliseconds) =>
+      new Promise((resolve) => {
+        setTimeout(resolve, milliseconds);
+      }),
     openBrowser,
     openCredentialStore: () => openCredentialStore(process.env),
   });

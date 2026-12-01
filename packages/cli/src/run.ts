@@ -1,4 +1,5 @@
-import { Command, CommanderError, type CommandUnknownOpts, InvalidArgumentError } from "@commander-js/extra-typings";
+import { Command, CommanderError, InvalidArgumentError } from "@commander-js/extra-typings";
+import type { CommandUnknownOpts } from "@commander-js/extra-typings";
 import type { OnboardingStep, UsageError } from "@datin/api-client";
 import { registerAccount } from "./commands/account.ts";
 import { registerAgent } from "./commands/agent.ts";
@@ -18,19 +19,21 @@ import type { Context, Deps } from "./context.ts";
 import type { Finish } from "./define-command.ts";
 import { createApi, createRawClient, DEFAULT_API_URL } from "./lib/api.ts";
 import { resolveToken } from "./lib/credentials/token.ts";
-import { type DatinError, exitCodes, localError } from "./lib/errors.ts";
+import { exitCodes, localError } from "./lib/errors.ts";
+import type { DatinError } from "./lib/errors.ts";
 import { fromLocal } from "./lib/local.ts";
 import { chooseMode, Output } from "./lib/output.ts";
 import { errAsync, okAsync } from "./lib/result.ts";
-import { type CommandRun, report } from "./lib/telemetry.ts";
+import { report } from "./lib/telemetry.ts";
+import type { CommandRun } from "./lib/telemetry.ts";
 
 /** `--json` has to be known before parsing, because a parse failure is itself reported in the chosen mode. */
-function wantsJson(argv: readonly string[]): boolean {
+function wantsJson(argv: ReadonlyArray<string>): boolean {
   return argv.includes("--json");
 }
 
 export interface RunState {
-  onboarding?: OnboardingStep[];
+  onboarding?: Array<OnboardingStep>;
   exitCode: number;
   errorCode: string | undefined;
   /** Filled in just before a command's action runs; stays undefined when parsing never got that far. */
@@ -54,8 +57,10 @@ const USAGE_ERRORS: Readonly<Record<string, UsageError>> = {
 
 /** A command's path below the program, such as `recs like`; empty for the program itself. */
 function commandPath(command: CommandUnknownOpts): string {
-  const names: string[] = [];
-  for (let at: CommandUnknownOpts | null = command; at?.parent; at = at.parent) names.unshift(at.name());
+  const names: Array<string> = [];
+  for (let at: CommandUnknownOpts | null = command; at?.parent; at = at.parent) {
+    names.unshift(at.name());
+  }
   return names.join(" ");
 }
 
@@ -83,9 +88,13 @@ const unattended = (env: Readonly<Record<string, string | undefined>>) => {
 
 /** A full URL, over https unless it is this machine: the login token must never cross a network in the clear. */
 function apiUrl(value: string): string {
-  if (!URL.canParse(value)) throw new InvalidArgumentError("It has to be a full URL such as http://localhost:8787");
+  if (!URL.canParse(value)) {
+    throw new InvalidArgumentError("It has to be a full URL such as http://localhost:8787");
+  }
   const { protocol, hostname } = new URL(value);
-  if (protocol === "https:" || (protocol === "http:" && LOOPBACK_HOSTS.has(hostname))) return value;
+  if (protocol === "https:" || (protocol === "http:" && LOOPBACK_HOSTS.has(hostname))) {
+    return value;
+  }
   throw new InvalidArgumentError("It has to use https, or plain http to this machine such as http://localhost:8787");
 }
 
@@ -174,11 +183,15 @@ export function createProgram(deps: Deps, state: RunState) {
   // usage error, before any command can send a request (or the token) to it.
   program.hook("preAction", () => {
     const fromEnv = deps.env.DATIN_API_URL;
-    if (!fromEnv || program.getOptionValueSource("apiUrl") !== "default") return;
+    if (!fromEnv || program.getOptionValueSource("apiUrl") !== "default") {
+      return;
+    }
     try {
       program.setOptionValueWithSource("apiUrl", apiUrl(fromEnv), "env");
     } catch (error) {
-      if (error instanceof InvalidArgumentError) throw new InvalidArgumentError(`DATIN_API_URL: ${error.message}`);
+      if (error instanceof InvalidArgumentError) {
+        throw new InvalidArgumentError(`DATIN_API_URL: ${error.message}`);
+      }
       throw error;
     }
   });
@@ -211,14 +224,18 @@ export function createProgram(deps: Deps, state: RunState) {
 }
 
 /** Use Commander's parsed operands so global options before a group do not hide its name. */
-function commandNamedBy(program: Command): Command {
-  let current: Command = program;
+function commandNamedBy(program: Command): CommandUnknownOpts {
+  let current: CommandUnknownOpts = program;
   for (;;) {
     const word = current.args[0];
-    if (word === undefined) break;
+    if (word === undefined) {
+      break;
+    }
     const child = current.commands.find((candidate) => candidate.name() === word || candidate.aliases().includes(word));
-    if (!child) break;
-    current = child as Command;
+    if (!child) {
+      break;
+    }
+    current = child;
   }
   return current;
 }
@@ -227,7 +244,7 @@ function usageError(program: Command, error: CommanderError): DatinError {
   // Commander reports "this command needs a subcommand" by printing help and throwing a placeholder message.
   if (error.code === "commander.help") {
     const group = commandNamedBy(program);
-    const path = [...(group === program ? [] : [group.name()])].join(" ");
+    const path = (group === program ? [] : [group.name()]).join(" ");
     const choices = group.commands.map((command) => command.name());
     return localError("usage_error", `\`datin${path ? ` ${path}` : ""}\` needs a subcommand: ${choices.join(", ")}`, {
       hint: "Run `datin commands --json` for every command with its options and examples",
@@ -241,7 +258,7 @@ function usageError(program: Command, error: CommanderError): DatinError {
 }
 
 /** Runs the CLI once and returns the exit code; never calls `process.exit`, so output always drains. */
-export async function run(argv: readonly string[], deps: Deps): Promise<number> {
+export async function run(argv: ReadonlyArray<string>, deps: Deps): Promise<number> {
   const state: RunState = { exitCode: 0, errorCode: undefined, ran: undefined };
   const program = createProgram(deps, state);
   const startedAt = deps.now().getTime();
@@ -253,9 +270,13 @@ export async function run(argv: readonly string[], deps: Deps): Promise<number> 
   try {
     await program.parseAsync([...argv], { from: "user" });
   } catch (error) {
-    if (!(error instanceof CommanderError)) throw error;
+    if (!(error instanceof CommanderError)) {
+      throw error;
+    }
     // --help and --version end parsing through the same exception, with exit code 0.
-    if (error.exitCode === 0) return 0;
+    if (error.exitCode === 0) {
+      return 0;
+    }
     const flags = program.opts();
     const json = wantsJson(argv);
     new Output(chooseMode({ json }, deps.stdoutIsTTY), deps.stdout, deps.stderr, {

@@ -1,16 +1,17 @@
-import { type Command, InvalidArgumentError } from "@commander-js/extra-typings";
+import { InvalidArgumentError } from "@commander-js/extra-typings";
+import type { Command } from "@commander-js/extra-typings";
 import {
   acknowledgeUpdates,
   checkUpdates,
   likeRec,
   listMatches,
   listRecs,
-  type MatchesResponse,
   passRec,
-  type RecsResponse,
   saveMatchFeedback,
 } from "@datin/api-client";
-import { describe, type Finish } from "../define-command.ts";
+import type { MatchesResponse, RecsResponse } from "@datin/api-client";
+import { describe } from "../define-command.ts";
+import type { Finish } from "../define-command.ts";
 import { authedErrors, localError } from "../lib/errors.ts";
 import { updateState } from "../lib/home.ts";
 import { fromLocal } from "../lib/local.ts";
@@ -44,7 +45,9 @@ function renderCard(
 
 function renderRecs({ data, summary }: CommandOutput<RecsResponse["data"]>): string {
   const incoming = data.incoming_likes ?? [];
-  if (data.recommendations.length === 0 && incoming.length === 0) return summary ?? "Nobody to show yet.";
+  if (data.recommendations.length === 0 && incoming.length === 0) {
+    return summary ?? "Nobody to show yet.";
+  }
   return [
     ...(incoming.length ? ["## They liked you", ...incoming.map(renderCard)] : []),
     ...(data.recommendations.length ? ["## Recommendations", ...data.recommendations.map(renderCard)] : []),
@@ -53,7 +56,9 @@ function renderRecs({ data, summary }: CommandOutput<RecsResponse["data"]>): str
 }
 
 function renderMatches({ data, summary }: CommandOutput<MatchesResponse["data"]>): string {
-  if (data.matches.length === 0) return summary ?? "No matches yet.";
+  if (data.matches.length === 0) {
+    return summary ?? "No matches yet.";
+  }
   return data.matches
     .map((m) =>
       [
@@ -67,6 +72,14 @@ function renderMatches({ data, summary }: CommandOutput<MatchesResponse["data"]>
     .join("\n\n");
 }
 
+const answer = (value: string): "yes" | "no" | "unknown" => {
+  if (value === "yes" || value === "no" || value === "unknown") {
+    return value;
+  }
+  throw new InvalidArgumentError("Use yes, no or unknown");
+};
+const answerValue = (value: "yes" | "no" | "unknown") => (value === "unknown" ? null : value === "yes");
+
 export function registerRecs(program: Command, finish: Finish): void {
   describe(
     program
@@ -76,7 +89,7 @@ export function registerRecs(program: Command, finish: Finish): void {
       )
       .option("--ack <ids...>", "acknowledge only the exact update IDs already presented; never a like or pass")
       .action((options) => {
-        if (options.ack)
+        if (options.ack) {
           return finish(
             (context) =>
               context
@@ -86,6 +99,7 @@ export function registerRecs(program: Command, finish: Finish): void {
                 ),
             ({ data }) => `Acknowledged ${data.acknowledged} updates.`,
           );
+        }
         return finish(
           (context) => context.authed().andThen((api) => api.call((client) => checkUpdates({ client }))),
           ({ data }) =>
@@ -196,11 +210,6 @@ export function registerRecs(program: Command, finish: Finish): void {
   );
 
   const matches = program.command("matches").description("People who liked the user back; their contacts are here");
-  const answer = (value: string): "yes" | "no" | "unknown" => {
-    if (value === "yes" || value === "no" || value === "unknown") return value;
-    throw new InvalidArgumentError("Use yes, no or unknown");
-  };
-  const answerValue = (value: "yes" | "no" | "unknown") => (value === "unknown" ? null : value === "yes");
   describe(
     matches
       .command("feedback")
@@ -212,10 +221,11 @@ export function registerRecs(program: Command, finish: Finish): void {
       .action((id, options) =>
         finish(
           (context) => {
-            if (options.talked === undefined && options.met === undefined && options.wantsAgain === undefined)
+            if (options.talked === undefined && options.met === undefined && options.wantsAgain === undefined) {
               return errAsync(
                 localError("usage_error", "Provide at least one answer: --talked, --met or --wants-again"),
               );
+            }
             const body = {
               ...(options.talked !== undefined ? { talked: answerValue(options.talked) } : {}),
               ...(options.met !== undefined ? { met: answerValue(options.met) } : {}),

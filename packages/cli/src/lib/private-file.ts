@@ -26,11 +26,21 @@ export async function writePrivateJson(path: string, value: unknown): Promise<vo
   await writePrivateFile(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+export function isErrno(error: unknown): error is NodeJS.ErrnoException {
+  return error instanceof Error && "code" in error;
+}
+
 export async function readPrivateJson(path: string): Promise<unknown | undefined> {
   try {
     return JSON.parse(await readFile(path, "utf8"));
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    if (isErrno(error) && error.code === "ENOENT") {
+      return undefined;
+    }
     throw error;
   }
 }

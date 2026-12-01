@@ -11,13 +11,13 @@ export type LocalErrorCode =
 export type ErrorCode = ServerErrorCode | LocalErrorCode;
 
 /** Shared failures for command help and discovery; add each endpoint's specific errors at its command. */
-export const apiErrors = ["network_error", "rate_limited"] as const satisfies readonly ErrorCode[];
+export const apiErrors = ["network_error", "rate_limited"] as const satisfies ReadonlyArray<ErrorCode>;
 export const authedErrors = [
   ...apiErrors,
   "auth_required",
   "account_disabled",
   "local_state_error",
-] as const satisfies readonly ErrorCode[];
+] as const satisfies ReadonlyArray<ErrorCode>;
 
 /**
  * Exit code per failure class, so an agent can branch without parsing text.
@@ -64,7 +64,7 @@ export interface DatinError {
   readonly hint?: string;
   readonly retryable: boolean;
   readonly details?: Record<string, unknown>;
-  readonly next?: NextCommand[];
+  readonly next?: Array<NextCommand>;
 }
 
 const localRetryable = {
@@ -115,7 +115,9 @@ export function fromEnvelope(envelope: ReceivedErrorEnvelope): DatinError {
 
 /** Boundary check for bodies that claim to be an error envelope; anything else is treated as a server fault. */
 export function isErrorEnvelope(value: unknown): value is ReceivedErrorEnvelope {
-  if (typeof value !== "object" || value === null) return false;
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
   const candidate = value as { ok?: unknown; error?: { code?: unknown; message?: unknown; retryable?: unknown } };
   return (
     candidate.ok === false &&

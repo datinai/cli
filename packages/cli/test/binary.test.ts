@@ -15,7 +15,7 @@ const env = {
   DATIN_HOME: join(root, "datin"),
   DATIN_TELEMETRY_DISABLED: "1",
 };
-const node = (args: string[]) => spawnSync("node", [bin, ...args], { encoding: "utf8", env });
+const node = (args: Array<string>) => spawnSync("node", [bin, ...args], { encoding: "utf8", env });
 
 test("the built binary runs under Node and prints JSON when piped", () => {
   const result = node(["commands"]);

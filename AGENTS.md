@@ -20,7 +20,7 @@ packages/cli/src
   lib/                     output, errors (exit-code map), credentials, telemetry, local state
   agents/                  generated: per-harness notes embedded from skills/datin/agents
 skills/datin               SKILL.md, references/, agents/*.agent.md (per-harness notes)
-scripts/                   spec pull, agent-note embedding, skill export, standalone builds, lint rules
+scripts/                   spec pull, agent-note embedding, skill export, standalone builds
 ```
 
 ## Commands

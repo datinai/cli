@@ -6,15 +6,17 @@ import type { TelemetryEvent } from "@datin/api-client";
 import { datin, json } from "./helpers.ts";
 
 function recorder() {
-  const events: TelemetryEvent[] = [];
+  const events: Array<TelemetryEvent> = [];
   const respond = async (request: Request) => {
     const path = new URL(request.url).pathname;
     if (path === "/v1/t") {
       events.push(await request.json());
       return json({ ok: true, data: { accepted: true } });
     }
-    if (path === "/v1/models") return json({ ok: true, data: { providers: [], unknown_provider: "", applies_to: "" } });
-    if (path === "/v1/models/check")
+    if (path === "/v1/models") {
+      return json({ ok: true, data: { providers: [], unknown_provider: "", applies_to: "" } });
+    }
+    if (path === "/v1/models/check") {
       return json({
         ok: true,
         data: {
@@ -27,6 +29,7 @@ function recorder() {
           advice: "",
         },
       });
+    }
     return json({ ok: false, error: { code: "auth_required", message: "no", retryable: false } }, 401);
   };
   return { events, respond };
@@ -146,7 +149,7 @@ describe("anonymous usage data", () => {
   });
 
   test("DO_NOT_TRACK, DATIN_TELEMETRY_DISABLED, CI and `telemetry disable` each send nothing", async () => {
-    const switches: Record<string, string>[] = [
+    const switches: Array<Record<string, string>> = [
       { DO_NOT_TRACK: "1" },
       { DATIN_TELEMETRY_DISABLED: "1" },
       { CI: "true" },

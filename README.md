@@ -38,7 +38,7 @@ Built with:
 - [open](https://github.com/sindresorhus/open) — browser launch.
 - [Hey API](https://heyapi.dev) — generated API client.
 - [tsdown](https://tsdown.dev) — npm package bundling.
-- [Biome](https://biomejs.dev) — linting and formatting.
+- [oxlint](https://oxc.rs) and oxfmt — linting (shared rules from ertembiyik/lint-config) and formatting.
 
 ## License
 

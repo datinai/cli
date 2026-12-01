@@ -6,9 +6,9 @@ import type { ResultAsync } from "./lib/result.ts";
 
 /** Facts about a command that help text and `datin commands` are both built from. */
 export interface CommandMeta {
-  readonly examples: readonly string[];
+  readonly examples: ReadonlyArray<string>;
   /** Expected handler failures. Parsing and unexpected failures are added for every command. */
-  readonly errors: readonly ErrorCode[];
+  readonly errors: ReadonlyArray<ErrorCode>;
   /** May discard local work; commands enforce their own `--yes` conditions. */
   readonly destructive?: boolean;
 }

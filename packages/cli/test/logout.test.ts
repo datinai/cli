@@ -32,12 +32,14 @@ async function withProfile(synced: boolean) {
   await markStatus(env, "codex-history", "done");
   mkdirSync(evidenceDir(env), { recursive: true });
   writeFileSync(join(evidenceDir(env), "codex-history.md"), "Local evidence");
-  if (synced) await updateState(env, { syncedEvidenceHash: (await readEvidenceSnapshot(env)).hash });
+  if (synced) {
+    await updateState(env, { syncedEvidenceHash: (await readEvidenceSnapshot(env)).hash });
+  }
   return env;
 }
 
 function api() {
-  const requests: Request[] = [];
+  const requests: Array<Request> = [];
   return {
     requests,
     respond: (request: Request) => {
@@ -50,7 +52,9 @@ function api() {
 
 function expectCleared(env: ReturnType<typeof machine>) {
   const paths = logoutPaths(env);
-  for (const path of [...paths.files, paths.evidence]) expect(existsSync(path)).toBe(false);
+  for (const path of [...paths.files, paths.evidence]) {
+    expect(existsSync(path)).toBe(false);
+  }
 }
 
 describe("logout clears local work with confirmation only when unfinished", () => {
@@ -106,12 +110,14 @@ describe("logout clears local work with confirmation only when unfinished", () =
       const external = join(outside, "keep.md");
       writeFileSync(external, "External file");
       mkdirSync(env.DATIN_HOME, { recursive: true });
-      if (kind === "root-link") symlinkSync(outside, evidenceDir(env), "dir");
-      else {
+      if (kind === "root-link") {
+        symlinkSync(outside, evidenceDir(env), "dir");
+      } else {
         mkdirSync(evidenceDir(env));
         const entry = join(evidenceDir(env), "unexpected");
-        if (kind === "file-link") symlinkSync(external, entry);
-        else {
+        if (kind === "file-link") {
+          symlinkSync(external, entry);
+        } else {
           mkdirSync(entry);
           writeFileSync(join(entry, "nested.md"), "Untracked work");
         }
@@ -190,11 +196,15 @@ describe("logout clears local work with confirmation only when unfinished", () =
   test("the scheduled check's output files go too: they hold other people's cards and contacts", async () => {
     const env = await withProfile(true);
     const outputs = ["checks.log", "last-check.txt"].map((name) => join(env.DATIN_HOME, name));
-    for (const file of outputs) writeFileSync(file, "telegram: @a_match");
+    for (const file of outputs) {
+      writeFileSync(file, "telegram: @a_match");
+    }
     expect(logoutPaths(env).files).toEqual(expect.arrayContaining(outputs));
     const result = await datin(["logout"], api().respond, { env });
     expect(result.exitCode).toBe(0);
-    for (const file of outputs) expect(existsSync(file)).toBe(false);
+    for (const file of outputs) {
+      expect(existsSync(file)).toBe(false);
+    }
   });
 
   test("--yes discards unfinished work and cancels a pending sign-in even without a stored token", async () => {

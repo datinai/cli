@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Source } from "@datin/api-client";
 import { datinHome } from "./home.ts";
-import { readPrivateJson, writePrivateJson } from "./private-file.ts";
+import { isErrno, isRecord, readPrivateJson, writePrivateJson } from "./private-file.ts";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -18,7 +18,7 @@ export interface SourceDecision {
 
 /** Only enabled sources and decisions for the current consent wording count. */
 export function sourcesComplete(
-  sources: readonly Source[],
+  sources: ReadonlyArray<Source>,
   decisions: Readonly<Record<string, SourceDecision>>,
   notHere: ReadonlySet<string>,
 ): boolean {
@@ -47,13 +47,17 @@ export async function readEvidenceSnapshot(env: Env): Promise<{ hash: string; ha
   const root = evidenceDir(env);
   const hash = createHash("sha256");
   const entries = await readdir(root, { withFileTypes: true }).catch((error: unknown) => {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") return [];
+    if (isErrno(error) && error.code === "ENOENT") {
+      return [];
+    }
     throw error;
   });
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
     const isFile = entry.isFile();
     hash.update(JSON.stringify([entry.name, isFile ? "file" : "other"]));
-    if (isFile) hash.update(await readFile(join(root, entry.name)));
+    if (isFile) {
+      hash.update(await readFile(join(root, entry.name)));
+    }
     hash.update("\0");
   }
   return { hash: hash.digest("hex"), hasContent: entries.length > 0 };
@@ -61,11 +65,15 @@ export async function readEvidenceSnapshot(env: Env): Promise<{ hash: string; ha
 
 export async function readDecisions(env: Env): Promise<Record<string, SourceDecision>> {
   const value = await readPrivateJson(sourceStatePath(env));
-  if (typeof value !== "object" || value === null) return {};
+  if (!isRecord(value)) {
+    return {};
+  }
   return Object.fromEntries(
     Object.entries(value).filter((entry): entry is [string, SourceDecision] => {
-      const v = entry[1] as Partial<SourceDecision> | null;
-      return (v?.consent === "granted" || v?.consent === "declined") && typeof v.consentVersion === "number";
+      const v = entry[1];
+      return (
+        isRecord(v) && (v.consent === "granted" || v.consent === "declined") && typeof v.consentVersion === "number"
+      );
     }),
   );
 }
@@ -86,20 +94,22 @@ export async function recordDecision(
 export async function markStatus(env: Env, id: string, status: "done" | "skipped"): Promise<void> {
   const all = await readDecisions(env);
   const current = all[id];
-  if (!current) return;
+  if (!current) {
+    return;
+  }
   await writePrivateJson(sourceStatePath(env), { ...all, [id]: { ...current, status } });
 }
 
 interface HistoryLocation {
   readonly root: (env: Env) => string;
   /** Paths under the root that hold conversations. */
-  readonly within: readonly string[];
+  readonly within: ReadonlyArray<string>;
   /** Small files holding only what the user typed; the best place to start. */
-  readonly startWith: readonly string[];
+  readonly startWith: ReadonlyArray<string>;
   readonly readHint: string;
 }
 
-const home = (...parts: string[]) => join(homedir(), ...parts);
+const home = (...parts: Array<string>) => join(homedir(), ...parts);
 
 /**
  * Whether an agent history exists on this machine: one `stat` of each place it lives, never a listing or a read,
@@ -107,7 +117,9 @@ const home = (...parts: string[]) => join(homedir(), ...parts);
  */
 export async function onThisMachine(id: string, env: Env): Promise<boolean | undefined> {
   const location = HISTORY_LOCATIONS[id];
-  if (!location) return undefined;
+  if (!location) {
+    return undefined;
+  }
   const root = location.root(env);
   const found = await Promise.all([
     ...location.within.map((part) =>
@@ -127,7 +139,7 @@ export async function onThisMachine(id: string, env: Env): Promise<boolean | und
 }
 
 /** The catalogue's agent histories that this machine doesn't have. */
-export async function historiesNotHere(sources: readonly Source[], env: Env): Promise<ReadonlySet<string>> {
+export async function historiesNotHere(sources: ReadonlyArray<Source>, env: Env): Promise<ReadonlySet<string>> {
   const here = await Promise.all(
     sources.map(async (source) => [source.id, await onThisMachine(source.id, env)] as const),
   );
@@ -185,7 +197,7 @@ export interface Measured {
   readonly bytes: number;
   readonly oldest: string | null;
   readonly newest: string | null;
-  readonly start_with: string[];
+  readonly start_with: Array<string>;
   readonly read_hint: string;
   readonly truncated: boolean;
 }
@@ -196,7 +208,9 @@ const MAX_ENTRIES = 50_000;
 /** Counts and sizes only. Never opens a file, so it is safe to show the user before they decide anything else. */
 export async function measure(id: string, env: Env): Promise<Measured | undefined> {
   const location = HISTORY_LOCATIONS[id];
-  if (!location) return undefined;
+  if (!location) {
+    return undefined;
+  }
   const root = location.root(env);
   let files = 0;
   let bytes = 0;
@@ -207,13 +221,20 @@ export async function measure(id: string, env: Env): Promise<Measured | undefine
   const walk = async (dir: string): Promise<void> => {
     const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
     for (const entry of entries) {
-      if (seen++ > MAX_ENTRIES) return;
-      if (SKIP.test(entry.name)) continue;
+      if (seen++ > MAX_ENTRIES) {
+        return;
+      }
+      if (SKIP.test(entry.name)) {
+        continue;
+      }
       const path = join(dir, entry.name);
-      if (entry.isDirectory()) await walk(path);
-      else if (entry.isFile()) {
+      if (entry.isDirectory()) {
+        await walk(path);
+      } else if (entry.isFile()) {
         const info = await stat(path).catch(() => undefined);
-        if (!info) continue;
+        if (!info) {
+          continue;
+        }
         files += 1;
         bytes += info.size;
         oldest = Math.min(oldest, info.mtimeMs);
@@ -221,17 +242,20 @@ export async function measure(id: string, env: Env): Promise<Measured | undefine
       }
     }
   };
-  for (const part of location.within) await walk(join(root, part));
+  for (const part of location.within) {
+    await walk(join(root, part));
+  }
 
-  const startWith: string[] = [];
+  const startWith: Array<string> = [];
   for (const name of location.startWith) {
     if (
       await stat(join(root, name)).then(
         (info) => info.isFile(),
         () => false,
       )
-    )
+    ) {
       startWith.push(join(root, name));
+    }
   }
   return {
     present: files > 0 || startWith.length > 0,

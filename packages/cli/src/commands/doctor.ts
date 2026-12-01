@@ -1,6 +1,7 @@
 import type { Command } from "@commander-js/extra-typings";
 import { getHealth } from "@datin/api-client";
-import { describe, type Finish } from "../define-command.ts";
+import { describe } from "../define-command.ts";
+import type { Finish } from "../define-command.ts";
 import { okAsync } from "../lib/result.ts";
 
 interface Check {

@@ -1,6 +1,7 @@
 import type { Command } from "@commander-js/extra-typings";
 import { blockPerson, reportPerson } from "@datin/api-client";
-import { describe, type Finish } from "../define-command.ts";
+import { describe } from "../define-command.ts";
+import type { Finish } from "../define-command.ts";
 import { authedErrors, localError } from "../lib/errors.ts";
 import { errAsync } from "../lib/result.ts";
 

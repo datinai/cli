@@ -1,10 +1,12 @@
 import type { Command } from "@commander-js/extra-typings";
-import { AGENT_IDS, AGENT_INSTRUCTIONS, type AgentId } from "../agents/instructions.gen.ts";
-import { describe, type Finish } from "../define-command.ts";
+import { AGENT_IDS, AGENT_INSTRUCTIONS } from "../agents/instructions.gen.ts";
+import type { AgentId } from "../agents/instructions.gen.ts";
+import { describe } from "../define-command.ts";
+import type { Finish } from "../define-command.ts";
 import { localError } from "../lib/errors.ts";
 import { errAsync, okAsync } from "../lib/result.ts";
 
-const isAgentId = (name: string): name is AgentId => (AGENT_IDS as readonly string[]).includes(name);
+const isAgentId = (name: string): name is AgentId => (AGENT_IDS as ReadonlyArray<string>).includes(name);
 
 export function registerAgent(program: Command, finish: Finish): void {
   const agent = program

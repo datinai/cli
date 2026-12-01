@@ -20,7 +20,7 @@ export function json(body: unknown, status = 200): Response {
 
 /** Runs the CLI in-process with a fake network, exactly as an agent would: no terminal, output piped. */
 export async function datin(
-  argv: string[],
+  argv: Array<string>,
   respond: Responder = () => json({}, 500),
   overrides: Partial<Deps> = {},
 ): Promise<Captured> {

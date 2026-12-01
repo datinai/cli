@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { exitCodes } from "../src/lib/errors.ts";
 import { datin, json, source } from "./helpers.ts";
 
-const api = (sources: ReturnType<typeof source>[]) => (request: Request) =>
+const api = (sources: Array<ReturnType<typeof source>>) => (request: Request) =>
   new URL(request.url).pathname === "/v1/sources" ? json({ ok: true, data: { sources } }) : json({}, 404);
 
 function machine() {
@@ -38,7 +38,7 @@ describe("which agent histories are on this machine", () => {
     respond: (request: Request) => Response | Promise<Response>,
   ) => {
     const steps = JSON.parse((await datin(["onboarding", "status"], respond, { env })).stdout).data.steps;
-    return (steps as { id: string; state: string }[]).find((step) => step.id === "sources")?.state;
+    return (steps as Array<{ id: string; state: string }>).find((step) => step.id === "sources")?.state;
   };
 
   test("the list says which are here before any yes, without opening them", async () => {
@@ -48,7 +48,7 @@ describe("which agent histories are on this machine", () => {
       api([source("claude-history"), source("codex-history"), source("x")]),
       { env },
     );
-    const listed = JSON.parse(result.stdout).data.sources as { id: string; on_this_machine?: boolean }[];
+    const listed = JSON.parse(result.stdout).data.sources as Array<{ id: string; on_this_machine?: boolean }>;
     expect(Object.fromEntries(listed.map((s) => [s.id, s.on_this_machine]))).toEqual({
       "claude-history": true,
       "codex-history": false,

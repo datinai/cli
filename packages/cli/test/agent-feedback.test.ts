@@ -17,8 +17,9 @@ describe("agent instructions", () => {
         "## The recurring check",
         "## Skills",
         "## Showing people",
-      ])
+      ]) {
         expect(data.markdown).toContain(heading);
+      }
     }
   });
 

@@ -69,7 +69,7 @@ Publishing uses npm's GitHub Actions trusted publisher (OIDC), with `id-token: w
 
 The first-publish bootstrap is complete, and GitHub OIDC publishing was verified with `0.0.2`. Publish subsequent releases through the tag workflow, not from a local session. The npm organization is `datin`; the GitHub organization in the trusted-publisher configuration is `datinai`. Never overwrite a published version or move a release tag.
 
-Biome uses its recommended lint rules, with warnings treated as failures. Unused imports and variables, explicit `any`, and focused tests are errors. CLI source also disallows `console` calls so command output goes through the renderer; scripts and tests can use the console. Generated API code and build output remain excluded.
+oxlint runs the shared rules from [ertembiyik/lint-config](https://github.com/ertembiyik/lint-config) (`.oxlintrc.json`), type-aware through `oxlint-tsgolint`, with warnings treated as failures; oxfmt formats. Unused imports and variables, explicit `any`, unsafe type assertions and focused tests are errors. CLI source also disallows `console` calls so command output goes through the renderer; scripts and tests can use the console. Generated API code and build output remain excluded. `bun run format` applies lint fixes and formatting.
 
 The root README is the authored copy. From `packages/cli`, `bun pm pack` runs `prepack` to build fresh output and copy this README into the package; the copied file is ignored by Git. Before a release, install that tarball in a clean directory and smoke-test the installed `datin` command. Packing does not publish it.
 
@@ -86,14 +86,14 @@ These review guidelines borrow selectively from [anti-slop](https://github.com/d
 - Preserve inferred types and literal keys. Use `satisfies` to check a contract without widening the value, and derive shared types from the generated API or owning library.
 - Fix type mismatches at their source. Avoid chained assertions such as `as unknown as T` and widening a known value only to cast it back later. For an unavoidable assertion, explain the concrete invariant beside it; a comment does not replace validation.
 - Accept `unknown` at external boundaries and validate it before passing domain values inward. Runtime `typeof` checks are appropriate here; do not add wrappers just to avoid them.
-- Avoid copying a growing accumulator on every iteration. Biome already checks accumulating spreads; review other repeated copies for the same problem.
+- Avoid copying a growing accumulator on every iteration. oxlint already checks accumulating spreads; review other repeated copies for the same problem.
 
-Biome's local `scripts/lint/no-chained-type-assertions.grit` rule rejects chained `as` and angle-bracket assertions, including chains separated by parentheses. Single assertions and chains consisting only of `as const` / `<const>` remain allowed. It reports an error without an automatic fix. The remaining type-safety guidance is enforced through review; Biome remains the only linter. Choose conditional spreads and array pipelines for clarity and actual workload, without blanket bans or mandatory assertion-comment markers.
+oxlint's `typescript/no-unsafe-type-assertion` rejects any assertion that narrows a type, which covers chained `as unknown as T`; narrow with a type guard instead. Tests are exempt because they read the CLI's JSON output. The remaining type-safety guidance is enforced through review. Choose conditional spreads and array pipelines for clarity and actual workload, without blanket bans or mandatory assertion-comment markers.
 
 
 ### Local commit checks
 
-Run `bun run hooks:install` once after cloning. The pre-commit hook runs `bun run lint`; CI runs the same strict Biome check on every PR and main push. Hooks remain local Git configuration, so each checkout needs installation.
+Run `bun run hooks:install` once after cloning. The pre-commit hook runs `bun run lint`; CI runs the same strict oxlint and oxfmt check on every PR and main push. Hooks remain local Git configuration, so each checkout needs installation.
 
 ### Onboarding completion and analytics
 
