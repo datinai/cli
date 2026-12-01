@@ -23,7 +23,7 @@
   },
   "devDependencies": {
     "@types/bun": "^1.4.2",
-    "lint-config": "github:ertembiyik/lint-config#v0.1.0",
+    "lint-config": "github:ertembiyik/lint-config#v0.1.1",
     "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0",
     "oxlint-tsgolint": "^7.0.2008",
