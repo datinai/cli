@@ -8,7 +8,7 @@
   "scripts": {
     "check": "bun run lint && bun run generate:check && bun run typecheck && bun run test",
     "lint": "oxlint --deny-warnings && oxfmt --check",
-    "format": "oxlint --fix && oxfmt",
+    "format": "oxlint --fix; oxfmt && oxlint",
     "hooks:install": "git config --local core.hooksPath .githooks",
     "agents:embed": "bun run scripts/embed-agents.ts",
     "skill:export": "bun run scripts/export-skill.ts",
@@ -23,7 +23,7 @@
   },
   "devDependencies": {
     "@types/bun": "^1.4.2",
-    "lint-config": "github:ertembiyik/lint-config#v0.1.1",
+    "lint-config": "github:ertembiyik/lint-config#v0.1.2",
     "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0",
     "oxlint-tsgolint": "^7.0.2008",
